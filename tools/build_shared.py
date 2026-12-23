@@ -15,7 +15,8 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 SEASON = 2026
 LAST_WEEK = 17
@@ -209,7 +210,7 @@ def main():
         if (name, team) in keys:
             trending[name + "|" + team] = int(t["count"])
 
-    now = datetime.now(timezone(timedelta(hours=-4)))
+    now = datetime.now(ZoneInfo("America/New_York"))
     shared = {
         "version": now.isoformat(timespec="minutes"), "asOf": now.strftime("%b %-d, %Y %-I:%M %p ET"),
         "season": SEASON, "week": week, "weeks": weeks, "past": past, "byes": byes, "kickoffs": kick, "opp": opp, "allow": allow,

@@ -8,7 +8,7 @@ Paste an ESPN or Sleeper league link and the app loads that league's rosters, li
 - `index.html` is the whole app. It runs in the visitor's browser.
 - `app/engine.js` reads a league straight from ESPN or Sleeper and applies that league's scoring.
 - `data/shared.json` holds player projections, injuries, weekly stats and kickoff times. A scheduled
-  GitHub job (`.github/workflows/refresh-data.yml`) rebuilds it several times a day with `tools/build_shared.py`.
+  GitHub job (`.github/workflows/refresh-data.yml`) rebuilds it about every hour, more often on game days, with `tools/build_shared.py`.
 - Nothing is sent anywhere else. Each visitor's league choices and edits stay in their own browser.
 
 ## Hosting (free)
