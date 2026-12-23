@@ -182,6 +182,27 @@
     WR: ['rec_tgt', 'rec', 'rec_yd', 'rec_td', 'rush_att', 'rush_yd'], TE: ['rec_tgt', 'rec', 'rec_yd', 'rec_td'], K: ['fgm', 'fga', 'xpm'],
     DST: ['sack', 'int', 'fum_rec', 'def_td', 'pts_allow'] };
 
+  // Playoff rounds, seeds and matchups from an ESPN league. `games` holds this week's matchups for every team plus all
+  // playoff matchups; `bracket` marks the championship bracket, as opposed to consolation games.
+  function espnPlayoffs(league, schedule, week) {
+    const sc = (league.settings || {}).scheduleSettings || {};
+    const regular = sc.matchupPeriodCount || 0, n = sc.playoffTeamCount || 0, periods = sc.matchupPeriods || {};
+    const weeksOf = p => periods[p] || [p];
+    const games = [];
+    (schedule || []).forEach(m => {
+      const p = m.matchupPeriodId, h = m.home || {}, a = m.away || {};
+      if (p <= regular && !weeksOf(p).includes(week)) return;
+      games.push({ period: p, weeks: weeksOf(p), home: h.teamId || null, away: a.teamId || null, hp: r2(h.totalPoints || 0), ap: r2(a.totalPoints || 0),
+        winner: { HOME: h.teamId, AWAY: a.teamId }[m.winner] || null, bracket: p > regular && m.playoffTierType === 'WINNERS_BRACKET' });
+    });
+    if (!regular || n < 2) return { playoff: null, games };
+    const count = Math.ceil(Math.log2(n)), names = ['Championship', 'Semifinal', 'Quarterfinal', 'First round'];
+    const rounds = Array.from({ length: count }, (_, i) => ({ period: regular + 1 + i, weeks: weeksOf(regular + 1 + i), name: names[Math.min(count - 1 - i, 3)] }));
+    const seeds = {};
+    (league.teams || []).forEach(t => { if (t.playoffSeed) seeds[t.id] = t.playoffSeed; });
+    return { playoff: { teams: n, rounds, finalWeek: Math.max(...rounds[count - 1].weeks), seeds }, games };
+  }
+
   function buildDB(shared, raw) {
     const week = shared.week;
     const F = shared.fields;
@@ -210,6 +231,9 @@
       const ss = st.scheduleSettings || {};
       playoffStart = (ss.matchupPeriodCount || 14) * (ss.matchupPeriodLength || 1) + 1;
       playoffTeams = ss.playoffTeamCount || 6;
+      // Past the trade deadline there is nothing to trade, so the app drops its Trade tab.
+      const deadline = (st.tradeSettings || {}).deadlineDate;
+      noTrades = !!deadline && deadline < Date.now();
     } else {
       const lg = raw.league, st = lg.settings || {}, sc = lg.scoring_settings || {};
       scorer = (pos, s, exact, wc) => sleeperScore(sc, pos, s, exact, wc);
@@ -389,12 +413,27 @@
       }
     }
 
+    let playoff = null, games = [];
+    if (raw.platform === 'espn') {
+      const bd = Object.values(raw.box || {}).find(b => b && b.schedule);
+      ({ playoff, games } = espnPlayoffs(raw.league, bd && bd.schedule, week));
+      // ESPN only posts team totals after the week, so add up this week's starters while games are being played.
+      const live = t => r2(((box[week] || {})[t] || []).filter(x => x[4] !== 20 && x[4] !== 21).reduce((a, x) => a + (x[6] || 0), 0));
+      games.forEach(m => {
+        if (m.winner || m.weeks.length !== 1 || m.weeks[0] !== week) return;
+        if (m.home && !m.hp) m.hp = live(m.home);
+        if (m.away && !m.ap) m.ap = live(m.away);
+      });
+    } else {
+      games = (matchups[week] || []).map(([home, away]) => ({ period: week, weeks: [week], home, away, hp: 0, ap: 0, winner: null, bracket: false }));
+    }
+
     const teamIds = Object.keys(teams).map(Number);
     const now = new Date();
     const league = {
       name, id, platform: raw.platform, bestBall, noAdds, noTrades, standings, myTeam: teamIds.length ? Math.min(...teamIds) : 1,
       teams, size: teamIds.length, slots, rosterSize: Object.values(slots).reduce((a, b) => a + b, 0) + bench, carry,
-      scoringLabel: label.join(' · '), rostered, rosters, box, faab, week, matchups, playoffWeeks,
+      scoringLabel: label.join(' · '), rostered, rosters, box, faab, week, matchups, playoffWeeks, playoff, games,
       asOf: now.toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET',
       unsupported, unmatched
     };

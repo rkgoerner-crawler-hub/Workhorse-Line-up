@@ -435,15 +435,14 @@ select, input[type="text"], input[type="number"] {
 .slot .editor { grid-column: 1 / -1; display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 2px; cursor: auto; }
 .slot .editor .pfoot .btn { min-height: 40px; }
 .stack { display: grid; gap: 12px; }
+/* Best ball leagues: the compact matchup card on the Team tab */
 .matchup { gap: 12px; }
 .matchup h2 { font-size: 22px; }
-.vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; }
-.vs .side .lbl { display: block; font: 600 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
-.vs .side .big { font: 800 34px / 1 var(--f-display); font-variant-numeric: tabular-nums; }
-.vs .side.right { text-align: right; }
-.vs .mid { font: 600 13px var(--f-body); color: var(--muted); padding-bottom: 6px; }
-.winbar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.winbar span { display: block; height: 100%; background: var(--accent); }
+.bb-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end; }
+.bb-vs .side .lbl { display: block; font: 600 11px var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
+.bb-vs .side .big { font: 800 34px / 1 var(--f-display); font-variant-numeric: tabular-nums; }
+.bb-vs .side.right { text-align: right; }
+.bb-vs .mid { font: 600 13px var(--f-body); color: var(--muted); padding-bottom: 6px; }
 .matchup .note { font-size: 14px; }
 .playoffs td:nth-child(1) { font-family: var(--f-body); }
 .playoffs td:nth-child(2) { font-size: 12.5px; }
@@ -581,6 +580,43 @@ details.prof[open] > summary::before { content: '▾'; }
 .res .add { font: 600 13px var(--f-body); color: var(--accent); }
 </style>
 <style>
+/* Matchup, playoffs and block list */
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tab { flex: 1 0 auto; padding: 8px 9px; }
+@media (max-width: 440px) { .tab { padding: 8px 4px; } }
+.winbar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--line); gap: 2px; }
+.winbar span { display: block; background: var(--accent); }
+.winbar span + span { background: var(--muted); flex: 1; }
+.vs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; }
+.vs > :nth-child(even) { text-align: right; }
+.vs .who { font-weight: 600; overflow-wrap: anywhere; }
+.vs .big { font: 800 44px / 0.95 var(--f-display); font-variant-numeric: tabular-nums; }
+.vs .big + .big { color: var(--muted); }
+.mu-names { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.mu-names span + span { text-align: right; }
+.mu-lines { display: grid; gap: 6px; }
+.mu { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.mu .slot-label { text-align: center; font-size: 17px; color: var(--muted); }
+.mu .name { font-size: 14px; line-height: 1.25; }
+.mu .val { font: 500 17px var(--f-data); font-variant-numeric: tabular-nums; }
+.mu .val.lead { color: var(--ok); }
+.mu .meta { margin-top: 1px; }
+.mu > div:last-child { text-align: right; }
+.mu > div:last-child .meta { justify-content: flex-end; }
+.odds { display: grid; gap: 14px; }
+.odds li { display: grid; gap: 5px; }
+.odds .top { padding: 0; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.odds .top b { font: 800 26px / 1 var(--f-display); font-variant-numeric: tabular-nums; }
+.odds .me .name { color: var(--accent); }
+.odds .bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+.odds .bar i { display: block; height: 100%; background: var(--muted); }
+.odds .me .bar i { background: var(--accent); }
+.game { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.game .side { display: flex; justify-content: space-between; gap: 12px; }
+.game .side.lost { color: var(--muted); }
+.game .side .val { font: 500 15px var(--f-data); white-space: nowrap; }
+.game .side.me .name { color: var(--accent); }
+.round { font: 600 13px var(--f-body); color: var(--muted); }
 code { font-family: var(--f-data); font-size: 0.92em; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 </style>
@@ -628,6 +664,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" id="tab-lineup" aria-selected="true" aria-controls="view-lineup" data-tab="lineup">Team</button>
+    <button class="tab" role="tab" id="tab-matchup" aria-selected="false" aria-controls="view-matchup" data-tab="matchup">Matchup</button>
     <button class="tab" role="tab" id="tab-startsit" aria-selected="false" aria-controls="view-startsit" data-tab="startsit">Start/Sit</button>
     <button class="tab" role="tab" id="tab-waivers" aria-selected="false" aria-controls="view-waivers" data-tab="waivers">Waivers</button>
     <button class="tab" role="tab" id="tab-trade" aria-selected="false" aria-controls="view-trade" data-tab="trade">Trade</button>
@@ -664,6 +701,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
       <div>
         <div class="sec-head"><h2>Start these</h2><span class="sec-note" id="slot-note"></span></div>
+        <div class="stack" style="margin-bottom:10px">
+          <div class="chips" id="style-chips" role="group" aria-label="Pick starters by"></div>
+          <p class="hint" id="style-hint"></p>
+        </div>
         <ul class="slots" id="slots"></ul>
       </div>
 
@@ -691,7 +732,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
         </div>
       </div>
 
-      <div>
+      <div id="bye-wrap">
         <div class="sec-head"><h2>Bye weeks</h2><span class="sec-note">QB, RB, WR, TE</span></div>
         <ol class="byes" id="byes"></ol>
         <p class="legend" id="bye-legend"></p>
@@ -724,6 +765,21 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
         <button class="btn danger" id="clear-roster" type="button">Clear roster</button>
         <span class="msg" id="roster-msg" role="status"></span>
       </div>
+    </section>
+
+    <!-- MATCHUP -->
+    <section class="panel" id="view-matchup" role="tabpanel" aria-labelledby="tab-matchup" hidden>
+      <div class="score" id="mu-score"></div>
+      <div id="mu-advice-wrap">
+        <div class="sec-head"><h2>Play it safe or swing?</h2></div>
+        <ul class="tips stacked" id="mu-advice"></ul>
+      </div>
+      <div id="mu-lines-wrap">
+        <div class="sec-head"><h2>Spot by spot</h2><span class="sec-note">best lineups, expected points</span></div>
+        <div class="mu-names" id="mu-names"></div>
+        <ul class="mu-lines" id="mu-lines"></ul>
+      </div>
+      <details class="how" id="mu-how"><summary>How win chance is figured</summary><p id="mu-how-text"></p></details>
     </section>
 
     <!-- START / SIT -->
@@ -765,6 +821,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
             <button class="btn" id="rec-all" type="button" aria-pressed="false">Include likely rostered players</button>
             <button class="btn" id="taken-reset" type="button" hidden>Unhide taken players</button>
           </div>
+        </div>
+      </div>
+
+      <div id="block-wrap" hidden>
+        <div class="sec-head"><h2>Block list</h2><span class="sec-note" id="block-note"></span></div>
+        <div class="stack">
+          <p class="hint" id="block-hint"></p>
+          <ul class="slots" id="blocks"></ul>
         </div>
       </div>
 
@@ -835,6 +899,16 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
     <!-- SETTINGS -->
     <section class="panel" id="view-league" role="tabpanel" aria-labelledby="tab-league" hidden>
+      <div id="po-wrap" hidden>
+        <div class="stack">
+          <div class="sec-head"><h2>Title odds</h2><span class="sec-note" id="po-note"></span></div>
+          <div class="score"><ol class="odds" id="po-odds"></ol><p class="compare" id="po-explain"></p></div>
+          <div class="sec-head"><h2>Bracket</h2></div>
+          <div id="po-bracket" class="stack"></div>
+          <div class="row"><button class="btn primary" id="po-copy" type="button">Copy odds for the group chat</button><span class="msg" id="po-msg" role="status"></span></div>
+          <textarea class="fallback" id="po-fallback" aria-label="Title odds text" readonly hidden></textarea>
+        </div>
+      </div>
       <div>
         <div class="sec-head"><h2>Leaderboard</h2><span class="sec-note" id="board-note"></span></div>
         <ul class="tips stacked" id="awards"></ul>
@@ -900,7 +974,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
           <label class="f" for="set-rosterSize">Roster spots (no IR)<input type="number" id="set-rosterSize" data-set="rosterSize" inputmode="numeric" step="1" min="1" max="30"></label>
           <label class="f" for="set-playoffWeight">Playoff weeks count<input type="number" id="set-playoffWeight" data-set="playoffWeight" inputmode="decimal" step="0.25" min="0" max="3"></label>
         </div>
-        <p class="hint">Waivers and Trade add up your best lineup from the current week through the last week counted, which starts at your league's last playoff week. "Playoff weeks count" is how much a playoff week matters next to a regular-season week: 1.5 means half again as much, 1 means the same, 0 ignores the playoffs (useful if you won't make them). Roster spots decides when a pickup or trade forces a drop.</p>
+        <p class="hint">Waivers and Trade add up your best lineup from the current week through the last week counted, which starts at your league's last playoff week. "Playoff weeks count" is how much a playoff week matters next to a regular-season week: 1.5 means half again as much, 1 means the same, 0 ignores the playoffs (useful if you won't make them). It has no effect once the playoffs start. Roster spots decides when a pickup or trade forces a drop.</p>
       </div>
 
       <div class="card">
@@ -919,7 +993,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   </main>
 </div>
 
-<script src="app/engine.js"></script>
+<script src="app/engine.js?v=2026-12-23"></script>
 <script>
 
 /* LOGIC START */
@@ -955,6 +1029,7 @@ const DEFAULTS = () => ({
   endWeek: Math.max(...((LG().playoffWeeks && LG().playoffWeeks.length) ? LG().playoffWeeks : [17])),
   playoffWeight: 1.5,
   valueV: 1,
+  style: 'proj',
   rosterSize: LG().rosterSize || 15,
   slots: Object.assign({ QB: 1, RB: 2, WR: 3, TE: 1, RBWR: 0, WRTE: 0, FLEX: 1, SFLEX: 0, K: 1, DST: 1 }, LG().slots || {}),
   prob: { healthy: 100, questionable: 75, doubtful: 25, out: 0, ir: 0 }
@@ -1091,17 +1166,22 @@ function evalPlayer(p, s, week = s.week, future = false) {
   const carries = num(p.carries);
   const bonus = carryRate(p.pos, s) * carries;
   // A rest-of-season average already includes the carry bonus; a projection does not.
-  const adj = future && hasRos(p) ? num(p.ros) : num(p.proj) + bonus;
+  // Later weeks use that week's own projection when the database has it.
+  const wkv = future && p.wk && p.wk[week] != null ? p.wk[week] : null;
+  const adj = wkv != null ? wkv : future && hasRos(p) ? num(p.ros) : num(p.proj) + bonus;
   const onBye = num(p.bye) === week;
-  const chance = onBye ? 0 : future ? (p.status === 'ir' ? 0 : 1) : num(s.prob[p.status], 100) / 100;
+  const chance = onBye ? 0 : future ? (p.status === 'ir' && !(wkv > 0) ? 0 : 1) : num(s.prob[p.status], 100) / 100;
+  if (p.fix && !future) return { ...p, bonus, adj, onBye, chance: 1, exp: p.fix.mean };
   return { ...p, bonus, adj, onBye, chance, exp: adj * chance };
 }
 
 const eligible = (slot, p) => (FLEX_SLOTS[slot] ? FLEX_SLOTS[slot].includes(p.pos) : p.pos === slot);
 
-function optimize(players, s, week = s.week, future = false) {
+// `key` ranks players for a spot (default: expected points). Players already locked in (`fix`) always keep theirs.
+function optimize(players, s, week = s.week, future = false, key = null) {
   const pool = players.map(p => evalPlayer(p, s, week, future));
-  const sortDesc = (a, b) => b.exp - a.exp || b.adj - a.adj;
+  const val = p => (p.fix && !future ? 1e5 : 0) + (key ? key(p) : p.exp);
+  const sortDesc = (a, b) => val(b) - val(a) || b.exp - a.exp || b.adj - a.adj;
   const used = new Set();
   const filled = {};
   for (const pos of POS) {
@@ -1176,7 +1256,11 @@ function buildTips(res, s, players) {
       });
     }
   }
-  const seen = new Set();
+  if (DB) ifActive(DB, res).forEach(x => tips.push({
+    kind: 'warn', tag: 'If active',
+    text: `${x.p.name} is ${STATUS_LABEL[x.p.status].toLowerCase()}. If he is declared active, start him over ${x.over.name} (${fmt(x.p.adj)} to ${fmt(x.over.exp)}).` +
+      (x.late ? ` ${x.over.name}'s game starts first, so decide before that kickoff.` : '')
+  }));  const seen = new Set();
   for (const { slot, player } of res.lineup) {
     if (!player) continue;
     const alt = res.bench.find(b => eligible(slot, b) && !seen.has(b.id));
@@ -1201,7 +1285,8 @@ const lastWeek = s => Math.max(s.week, Math.round(num(s.endWeek, 14)));
 
 // How much one week counts in rest-of-season totals: playoff weeks count `playoffWeight` times a regular week.
 const PLAYOFF_WEEKS = () => ((LG().playoffWeeks && LG().playoffWeeks.length) ? LG().playoffWeeks : [15, 16, 17]);
-const weekWeight = (s, w) => (PLAYOFF_WEEKS().includes(w) ? Math.max(0, num(s.playoffWeight, 1.5)) : 1);
+// Once the playoffs start, every week left is a playoff week, so points are shown at face value.
+const weekWeight = (s, w) => (PLAYOFF_WEEKS().includes(w) && s.week < Math.min(...PLAYOFF_WEEKS()) ? Math.max(0, num(s.playoffWeight, 1.5)) : 1);
 
 // Best-lineup points for each week from the current week to the last week counted (playoff weeks weighted).
 function rosTotal(players, s) {
@@ -1303,11 +1388,18 @@ function tradeFlags(r, getList, s) {
   const rank = { bad: 0, warn: 1, ok: 2, info: 3 };
   return f.sort((a, b) => rank[a.kind] - rank[b.kind]);
 }
+// Projected points (carry bonus included) for each week in the database.
+function weekPoints(db, r, s) {
+  const rate = carryRate(r[1], s), out = {};
+  db.weeks.forEach((w, i) => { out[w] = Math.round((r[6][i] + rate * r[7][i]) * 100) / 100; });
+  return out;
+}
 // A database row turned into a player object, with numbers for the current settings.
 function dbPlayer(db, r, s) {
   const n = dbNumbers(db, r, s.week, s.endWeek, s.rushBonus);
   const r2 = v => Math.round(v * 100) / 100;
   return {
+    wk: weekPoints(db, r, s),
     name: r[0], pos: r[1], team: r[2], bye: r[3], proj: r2(n.proj), carries: Math.round(n.carries * 10) / 10,
     ros: n.ros === '' ? '' : r2(n.ros), status: r[4], dbStatus: r[4], started: false, note: r[5] || '', dbKey: r[0] + '|' + r[2]
   };
@@ -1350,11 +1442,15 @@ function upgradeSpots(players, db, s, teams = LEAGUE_SIZE()) {
 // Players ranked inside this depth are assumed to be on someone's team.
 const ROSTERED_DEPTH = { QB: 20, RB: 55, WR: 65, TE: 18, K: 12, DST: 14 };
 
+// When this league's rosters and scores were read. Player projections can be older: they carry their own time (db.version).
+const pulledAt = db => db.dataTime || Date.parse(db.version || '') || 0;
+
 // Scans the database for players likely on waivers and ranks them by what they add to your lineup.
 // "Likely on waivers" means ranked past typical rostered depth at the position, or trending as an add on Sleeper.
 // With allPlayers set, everyone not on your roster is considered.
 function recommendPickups(players, db, s, taken = [], opts = {}) {
-  const { perPos = 20, allPlayers = false, teams = LEAGUE_SIZE() } = opts;
+  const { perPos = 20, allPlayers = false, teams = LEAGUE_SIZE(), title = null } = opts;
+  const pulled = pulledAt(db);
   const mine = new Set(players.map(p => p.dbKey).filter(Boolean));
   const names = new Set(players.map(p => normName(p.name) + '|' + p.pos));
   const hidden = new Set(taken);
@@ -1381,9 +1477,15 @@ function recommendPickups(players, db, s, taken = [], opts = {}) {
     cands.push(...keep.slice(0, perPos));
   });
   return cands
-    .map((c, i) => evalPickup(players, { ...c, id: 'rec' + i }, s))
+    .map((c, i) => {
+      // Someone whose game already started cannot help this week.
+      const gone = s.week === db.week && (db.kickoffs || {})[c.team] <= pulled;
+      const r = evalPickup(players, { ...c, ...(gone ? { proj: 0, carries: 0, gone } : {}), id: 'rec' + i }, s);
+      if (title && (r.ros > 0.5 || r.cover > 0.5 || r.week > 0.5)) r.title = title(r);
+      return r;
+    })
     .filter(r => r.ros > 0.5 || r.cover > 0.5 || r.week > 0.5)
-    .sort((a, b) => b.ros - a.ros || b.cover - a.cover || b.week - a.week);
+    .sort((a, b) => num(b.title) - num(a.title) || b.ros - a.ros || b.cover - a.cover || b.week - a.week);
 }
 // A team's roster as ESPN has it. This week's projection and injury status come from ESPN (already scored
 // for the league, carries included, so carries are set to 0); later weeks use the database's rest-of-season average.
@@ -1399,7 +1501,10 @@ function espnRoster(db, tid, s) {
     const base = r ? dbPlayer(db, r, s) : { name, pos, team, bye: byes[team] || 0, proj: 0, carries: 0, ros: '', note: '' };
     const p = { ...base, id: i + 1, name, status, dbStatus: r ? r[4] : status, started: slot !== 20 && slot !== 21 };
     if (eproj != null) { p.proj = eproj; p.carries = 0; p.src = 'espn'; }
-    if (status === 'healthy') p.note = '';
+    // Close to kickoff, a player either source rules out is out, even if ESPN still lists him as questionable.
+    const kick = (db.kickoffs || {})[p.team], at = pulledAt(db);
+    if (r && kick && kick - at < 24 * 3600 * 1000 && kick > at && (r[4] === 'out' || r[4] === 'ir') && p.status !== 'ir') { p.status = 'out'; p.note = r[5] || p.note; }
+    if (p.status === 'healthy') p.note = '';
     return p;
   });
 }
@@ -1528,15 +1633,24 @@ function faabBid(db, s, r, tid) {
   const gain = Math.max(0, r.ros);
   const minBid = Math.max(0, num(fb.minBid));
   let bid, lo, hi;
-  if (gain < 3 && share < 0.3) {
+  // Leftover budget is worthless after the final, so playoff bids go higher: a gain spread over two weeks counts like
+  // the same weekly gain did in midseason, and more of the budget is in play the closer the final is.
+  const weeksLeft = Math.max(1, lastWeek(s) - s.week + 1);
+  const late = !!PLAYOFF() && weeksLeft <= 3;
+  const g = late ? gain * 8 / weeksLeft : gain;
+  if (g < 3 && share < 0.3) {
     bid = lo = hi = minBid;
   } else {
-    const p = Math.min(0.97, Math.max(0.1, 0.3 + gain / 120 + 0.25 * (share - 0.4) + (c.trend ? 0.05 : 0)));
+    const p = Math.min(0.97, Math.max(0.1, 0.3 + g / 120 + 0.25 * (share - 0.4) + (c.trend ? 0.05 : 0) + (late ? 0.12 : 0)));
     bid = quantile(fb.bids || [], p) || minBid;
-    if (gain < 40) bid = Math.min(bid, Math.round(remaining * 0.5));
-    bid = Math.max(minBid, Math.min(remaining, Math.round(bid)));
+    if (late) bid = remaining <= 10 ? remaining : Math.min(bid, Math.round(remaining * (weeksLeft === 1 ? 1 : 0.7)));
+    else if (gain < 40) bid = Math.min(bid, Math.round(remaining * 0.5));
+    // Nobody can outbid more than they have left.
+    const rivals = Object.keys(db.league.teams).filter(t => Number(t) !== Number(tid)).map(t => Math.max(0, num(fb.budget) - num((fb.spent || {})[t])));
+    const top = rivals.length ? Math.max(...rivals) + 1 : remaining;
+    bid = Math.max(minBid, Math.min(remaining, top, Math.round(bid)));
     lo = Math.max(minBid, Math.round(bid * 0.75));
-    hi = Math.min(remaining, Math.round(bid * 1.25));
+    hi = Math.min(remaining, top, Math.round(bid * 1.25));
   }
   return { bid, lo, hi, remaining, demand, teams: floors.length, median: quantile(fb.bids || [], 0.5), p75: quantile(fb.bids || [], 0.75) };
 }
@@ -1795,76 +1909,42 @@ function suggestTrades(mine, db, s, opts = {}) {
   }
   return out;
 }
-// ---------- this week's matchup ----------
-const normCdf = z => 0.5 * (1 + erfApprox(z / Math.SQRT2));
-function erfApprox(x) { // Abramowitz-Stegun 7.1.26
-  const sg = x < 0 ? -1 : 1; x = Math.abs(x);
-  const t = 1 / (1 + 0.3275911 * x);
-  return sg * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x));
-}
+// ---------- this week's matchup in a best ball league ----------
 // Projects one team's score this week. Finished games count their actual points; games in progress count what is
 // scored so far or the projection, whichever is higher; games still to come count the projection, with a spread of
 // about 45% of a player's projection (typical week-to-week swing) and the chance he sits.
-function teamWeek(db, tid, s, useBest) {
-  const wk = db.week, now = db.dataTime || Date.now();
-  const kick = db.kickoffs || {};
-  const acts = weekActuals(db, tid, wk);
+function bestBallWeek(db, tid, s) {
+  const now = pulledAt(db), kick = db.kickoffs || {};
+  const acts = weekActuals(db, tid, db.week);
   const players = espnRoster(db, tid, s).map(p => ({ ...p, actual: (p.dbKey && acts['db:' + p.dbKey] != null) ? acts['db:' + p.dbKey] : acts[p.name + '|' + p.pos] }));
-  const best = optimize(players, s);
-  const need = SLOT_ORDER.reduce((t, k) => t + num(s.slots[k]), 0);
-  const started = players.filter(p => p.started);
-  const lineupIds = useBest || started.length !== need ? new Set(best.lineup.filter(x => x.player).map(x => x.player.id)) : new Set(started.map(p => p.id));
   let total = 0, variance = 0, scored = 0;
-  const rows = players.filter(p => lineupIds.has(p.id)).map(p => {
-    const ev = evalPlayer(p, s);
-    const k = kick[p.team];
+  const rows = optimize(players, s).lineup.filter(x => x.player).map(({ player: ev }) => {
+    const k = kick[ev.team];
     const state = !k || k > now ? 'upcoming' : now - k > 3.6 * 3600 * 1000 ? 'final' : 'live';
     let val, v;
-    if (state === 'final') { val = num(p.actual); v = 0; }
-    else if (state === 'live') { val = Math.max(num(p.actual), ev.exp); v = Math.pow(0.25 * ev.adj, 2); }
+    if (state === 'final') { val = num(ev.actual); v = 0; }
+    else if (state === 'live') { val = Math.max(num(ev.actual), ev.exp); v = Math.pow(0.25 * ev.adj, 2); }
     else { val = ev.exp; v = ev.chance * Math.pow(0.45 * ev.adj, 2) + ev.adj * ev.adj * ev.chance * (1 - ev.chance); }
-    if (state !== 'upcoming') scored += num(p.actual);
+    if (state !== 'upcoming') scored += num(ev.actual);
     total += val; variance += v;
-    return { p: ev, state, val };
+    return { state };
   });
-  return { tid, total, variance, scored, rows, players, best };
+  return { total, variance, scored, rows };
 }
-function matchupFor(db, tid, s) {
+function bestBallMatchup(db, tid, s) {
   const pair = ((db.league.matchups || {})[db.week] || []).find(m => m.map(Number).includes(Number(tid)));
   if (!pair) return null;
   const opp = Number(pair.map(Number).find(x => x !== Number(tid)));
-  const bb = !!db.league.bestBall;
-  const me = teamWeek(db, tid, s, bb), them = teamWeek(db, opp, s, bb);
-  const sd = Math.sqrt(me.variance + them.variance) || 1;
-  const win = normCdf((me.total - them.total) / sd);
-  // If the app's best lineup differs from the one set on the league site, what it does to the odds.
-  let bestWin = null, bestTotal = null;
-  if (!bb) {
-    const alt = teamWeek(db, tid, s, true);
-    if (alt.total > me.total + 0.05) { bestTotal = alt.total; bestWin = normCdf((alt.total - them.total) / (Math.sqrt(alt.variance + them.variance) || 1)); }
-  }
-  // Close calls: a bench player within the "close call" margin of a starter he could replace, both still to play.
-  const close = [];
-  if (!bb) {
-    const now = db.dataTime || Date.now(), kick = db.kickoffs || {};
-    const open = p => !(kick[p.team] && kick[p.team] <= now);
-    const startIds = new Set(me.rows.map(r => r.p.id));
-    const bench = me.players.filter(p => !startIds.has(p.id) && open(p)).map(p => evalPlayer(p, s)).filter(p => p.exp > 0);
-    me.rows.filter(r => r.state === 'upcoming').forEach(r => {
-      bench.forEach(b => {
-        if (canSwap(b.pos, r.p.pos, s) && Math.abs(b.exp - r.p.exp) <= Math.max(1.5, num(s.closeMargin))) close.push({ start: r.p, bench: b, diff: r.p.exp - b.exp });
-      });
-    });
-    close.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff));
-  }
-  return { me, them, opp, win, bestWin, bestTotal, close: close.slice(0, 4) };
+  const me = bestBallWeek(db, tid, s), them = bestBallWeek(db, opp, s);
+  return { me, them, opp, win: normCdf((me.total - them.total) / (Math.sqrt(me.variance + them.variance) || 1)) };
 }
 
 // ---------- playoff schedule strength ----------
 // Each defense's average fantasy points allowed per game to a position, against the league average.
 // Above 1 means opponents have been generous (easier matchup).
 let sosCache = null;
-function playoffWeeksOf(db) { return ((db.league || {}).playoffWeeks || [15, 16, 17]); }
+// Playoff weeks still to be played (all of them until the playoffs start).
+function playoffWeeksOf(db) { return ((db.league || {}).playoffWeeks || [15, 16, 17]).filter(w => w >= db.week); }
 function oppRating(db, oppStr, pos) {
   const allow = (db.nfl || {}).allow || {};
   const team = String(oppStr || '').replace('@', '');
@@ -1889,7 +1969,7 @@ function playoffOutlook(db, p) {
     sosCache.rank[p.pos] = { order: list.map(x => x.t), n: list.length };
   }
   const own = scheduleRating(db, p.team, p.pos, weeks);
-  if (own.rating == null) return null;
+  if (!weeks.length || own.rating == null) return null;
   const rk = sosCache.rank[p.pos];
   const rank = rk.order.indexOf(p.team) + 1;
   // Easy = top quarter of NFL schedules for this position, tough = bottom quarter.
@@ -1996,7 +2076,7 @@ function matchupInfo(db, team, pos, week) {
   return { opp, rank, of, label: rank <= Math.round(of / 4) ? 'easy' : rank > of - Math.round(of / 4) ? 'tough' : 'average' };
 }
 // A player's usual range this season: the middle half of his games (25th to 75th percentile), in league points.
-function playerRange(db, p) {
+function seasonRange(db, p) {
   const sp = db.season && db.season.players && p && p.dbKey ? db.season.players[p.dbKey] : null;
   const g = sp ? sp.pts.filter(v => v != null).slice().sort((a, b) => a - b) : [];
   if (g.length < 4) return null;
@@ -2010,7 +2090,7 @@ function startSitCompare(db, s, players, nStart = 1, winProb = null) {
   const rows = players.map(p => {
     const team = p.team || (p.dbKey ? p.dbKey.split('|').pop() : '');
     const ev = evalPlayer({ ...p, team }, s);
-    return { p: ev, team, mup: team ? matchupInfo(db, team, p.pos, s.week) : null, range: playerRange(db, p), trend: playerTrend(db, p) };
+    return { p: ev, team, mup: team ? matchupInfo(db, team, p.pos, s.week) : null, range: seasonRange(db, p), trend: playerTrend(db, p) };
   }).sort((a, b) => b.p.exp - a.p.exp || b.p.adj - a.p.adj);
   const margin = Math.max(1.5, num(s.closeMargin));
   let tiebreak = null;
@@ -2063,6 +2143,252 @@ function weeklyStartSit(db, s) {
   out.start.sort((a, b) => score(b) - score(a));
   out.sit.sort((a, b) => score(b) - score(a));
   return out;
+}
+/* ---------- playoffs: spread, win chance, matchups, title odds ---------- */
+const normCdf = z => {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989422804 * Math.exp(-z * z / 2);
+  const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return z > 0 ? 1 - p : p;
+};
+const PLAYOFF = () => LG().playoff || null;
+
+// How far actual points land from ESPN's projection, measured from this league's own finished weeks.
+// Each position gets a typical miss that grows with the projection; a player who has been steadier or wilder than that
+// is moved part of the way toward his own record. `team` corrects for whole lineups (teammates rise and fall together).
+let volCache = null;
+function volModel(db) {
+  const key = (db.version || db.asOf) + '|' + Object.keys((db.league || {}).box || {}).length;   // earlier weeks load after the app opens
+  if (volCache && volCache.key === key && volCache.db === db) return volCache;
+  const box = (db.league || {}).box || {};
+  const by = {}, all = [];
+  Object.keys(box).forEach(w => {
+    if (Number(w) >= db.week) return;
+    Object.values(box[w]).forEach(rows => rows.forEach(x => {
+      if (num(x[5]) < 3 || x[6] == null || x[6] === 0) return;   // skip players who did not play
+      const o = { key: x[0], pos: x[2], proj: x[5], miss: x[6] - x[5] };
+      (by[x[2]] = by[x[2]] || []).push(o); all.push(o);
+    }));
+  });
+  const pos = {};
+  POS.forEach(p => {
+    const L = by[p] || [];
+    if (L.length < 30) { pos[p] = { a: 3.5, b: 0.25 }; return; }
+    const n = L.length, y = L.map(o => Math.abs(o.miss) * 1.2533);
+    const mx = L.reduce((t, o) => t + o.proj, 0) / n, my = y.reduce((t, v) => t + v, 0) / n;
+    let sxy = 0, sxx = 0;
+    L.forEach((o, i) => { sxy += (o.proj - mx) * (y[i] - my); sxx += (o.proj - mx) ** 2; });
+    const b = Math.max(0, Math.min(0.6, sxx ? sxy / sxx : 0));
+    pos[p] = { a: my - b * mx, b };
+  });
+  const base = (p, v) => Math.max(2, pos[p].a + pos[p].b * Math.max(0, v));
+  const own = {};
+  all.forEach(o => {
+    if (!o.key || !pos[o.pos]) return;
+    const m = own[o.key] = own[o.key] || { n: 0, z2: 0 };
+    m.n++; m.z2 += (o.miss / base(o.pos, o.proj)) ** 2;
+  });
+  const mult = k => { const m = own[k]; return m ? Math.min(1.35, Math.max(0.7, Math.sqrt((8 + m.z2) / (8 + m.n)))) : 1; };
+  const sd = (p, v, k) => base(p, v) * mult(k);
+  let z2 = 0, nT = 0;
+  Object.keys(box).forEach(w => {
+    if (Number(w) >= db.week) return;
+    Object.values(box[w]).forEach(rows => {
+      const st = rows.filter(x => x[4] !== 20 && x[4] !== 21 && x[6] != null && num(x[5]) > 0);
+      if (st.length < 6) return;
+      const v = st.reduce((t, x) => t + sd(x[2], x[5], x[0]) ** 2, 0);
+      z2 += st.reduce((t, x) => t + x[6] - x[5], 0) ** 2 / v; nT++;
+    });
+  });
+  const team = nT > 20 ? Math.min(1.35, Math.max(0.85, Math.sqrt(z2 / nT))) : 1.05;
+  volCache = { key, db, pos, sd, team, n: all.length, teamWeeks: nT };
+  return volCache;
+}
+
+// Variance of an evaluated player's points this week, including the chance he does not play at all.
+function playerVar(db, p) {
+  if (p.fix) return p.fix.var;
+  if (p.chance <= 0 || p.adj <= 0) return 0;
+  const sd = volModel(db).sd(p.pos, p.adj, p.dbKey);
+  return p.chance * (sd * sd + p.adj * p.adj) - p.exp * p.exp;
+}
+// About one week in five lands under `lo`, and one in five over `hi`.
+function playerRange(db, p) {
+  const sd = Math.sqrt(Math.max(0, playerVar(db, p)));
+  return { lo: Math.max(0, p.exp - 0.84 * sd), hi: p.exp + 0.84 * sd };
+}
+// Ways to rank players when filling a lineup.
+const styleKey = (db, style) => style === 'floor' ? p => playerRange(db, p).lo : style === 'ceil' ? p => playerRange(db, p).hi : null;
+
+// Players of one team ready for this week's matchup. Anyone whose game had started when the data was pulled is locked:
+// starters keep the points they have (plus what is left of a game in progress), benched players are out of the running.
+function matchupPool(db, tid, players, s) {
+  if (s.week !== db.week) return players;
+  const at = pulledAt(db), kick = db.kickoffs || {}, acts = weekActuals(db, tid, db.week);
+  const out = [];
+  players.forEach(p0 => {
+    const team = p0.team || (p0.dbKey ? p0.dbKey.split('|').pop() : ''), p = { ...p0, team };
+    const k = kick[team];
+    if (!k || k > at || num(p.bye) === s.week) { out.push(p); return; }
+    if (!p.started) return;
+    const act = num((p.dbKey && acts['db:' + p.dbKey] != null) ? acts['db:' + p.dbKey] : acts[p.name + '|' + p.pos]);
+    const left = Math.max(0, 1 - (at - k) / (3.4 * 3600 * 1000));
+    const e = evalPlayer(p, s);
+    const sd = volModel(db).sd(p.pos, e.adj, p.dbKey);
+    out.push({ ...p, fix: { mean: act + e.adj * left, var: sd * sd * left, act, done: left === 0 } });
+  });
+  return out;
+}
+
+// Questionable players on the bench who should start if they are declared active, with the starter each would replace.
+function ifActive(db, res) {
+  const kick = db.kickoffs || {}, used = new Set(), out = [];
+  res.bench.filter(b => b.status !== 'healthy' && b.chance > 0 && b.chance < 1).sort((a, b) => b.adj - a.adj).forEach(b => {
+    const spots = res.lineup.filter(x => x.player && eligible(x.slot, b) && !used.has(x.player.id) && b.adj > x.player.exp + 0.5)
+      .sort((x, y) => x.player.exp - y.player.exp);
+    if (!spots.length) return;
+    const over = spots[0].player;
+    used.add(over.id);
+    // Inactives come out about 90 minutes before kickoff; the fill-in must not have started by then.
+    const late = kick[b.team] && kick[over.team] && kick[over.team] < kick[b.team] - 90 * 60000;
+    out.push({ p: b, over, late: !!late });
+  });
+  return out;
+}
+
+const lineupVar = (db, res) => res.lineup.reduce((t, x) => t + (x.player ? playerVar(db, x.player) : 0), 0);
+
+// Expected points and spread for a team's best lineup in a week. Each questionable or doubtful player who could start is
+// worked both ways: he plays, or the best bench player takes his spot, which is what a manager would do.
+function strength(db, players, s, week = s.week, key = null) {
+  const future = week !== s.week;
+  const base = optimize(players, s, week, future, key);
+  const scale = volModel(db).team ** 2;
+  // Includes a questionable player on the bench who would start if cleared.
+  const unsure = p => p && !p.fix && p.status !== 'healthy' && p.chance > 0 && p.chance < 1;
+  const cleared = future ? base : optimize(players.map(p => (unsure(evalPlayer(p, s, week)) ? { ...p, status: 'healthy' } : p)), s, week, false, key);
+  const startIds = new Set(base.lineup.concat(cleared.lineup).filter(x => x.player).map(x => x.player.id));
+  const risky = future ? [] : base.pool.filter(p => startIds.has(p.id) && unsure(p))
+    .sort((a, b) => b.adj - a.adj).slice(0, 3);
+  let mean = 0, second = 0;
+  for (let m = 0; m < 1 << risky.length; m++) {
+    let pr = 1;
+    const force = {};
+    risky.forEach((p, i) => { const plays = !!(m >> i & 1); pr *= plays ? p.chance : 1 - p.chance; force[p.id] = plays ? 'healthy' : 'out'; });
+    const r = risky.length ? optimize(players.map(p => (force[p.id] ? { ...p, status: force[p.id] } : p)), s, week, false, key) : base;
+    mean += pr * r.total;
+    second += pr * (lineupVar(db, r) * scale + r.total * r.total);
+  }
+  return { mean, sd: Math.sqrt(Math.max(0, second - mean * mean)), res: base };
+}
+const beat = (a, b) => { const v = a.sd * a.sd + b.sd * b.sd; return v < 1e-6 ? (a.mean > b.mean ? 1 : a.mean < b.mean ? 0 : 0.5) : normCdf((a.mean - b.mean) / Math.sqrt(v)); };
+
+// The game a team plays in a given week, or null.
+function matchupFor(db, tid, week) {
+  const g = ((db.league || {}).games || []).find(x => x.weeks.includes(week) && (x.home === tid || x.away === tid) && x.home && x.away);
+  return g ? { game: g, opp: g.home === tid ? g.away : g.home } : null;
+}
+
+function matchup(db, tid, myPlayers, s) {
+  const m = s.week >= db.week ? matchupFor(db, tid, s.week) : null;
+  if (!m) return null;
+  const mine = matchupPool(db, tid, s.week === db.week ? myPlayers : inWeek(db, myPlayers, s), s);
+  const theirs = matchupPool(db, m.opp, weekRoster(db, m.opp, s), s);
+  const me = strength(db, mine, s), them = strength(db, theirs, s);
+  return { ...m, mine, theirs, me, them, win: beat(me, them) };
+}
+// A team's league roster with this week's numbers (ESPN's), or the database's for another week.
+function weekRoster(db, tid, s) {
+  return inWeek(db, espnRoster(db, tid, s), s);
+}
+function inWeek(db, list, s) {
+  if (s.week === db.week) return list;
+  const first = db.weeks[0], idx = new Map(db.players.map(r => [r[0] + '|' + r[2], r]));
+  return list.map(p => {
+    const r = p.dbKey && idx.get(p.dbKey), i = s.week - first;
+    return r && r[6][i] != null ? { ...p, status: p.status === 'ir' ? 'ir' : 'healthy', proj: r[6][i], carries: r[7][i] } : p;
+  });
+}
+
+// The lineup with the best chance to win, which can differ from the highest projection: a favorite gains from steadier
+// players, an underdog from streakier ones. Tries every trade-off between points and spread and keeps the best.
+function winLineup(db, m, s) {
+  const scale = volModel(db).team ** 2;
+  const chance = r => beat({ mean: r.total, sd: Math.sqrt(lineupVar(db, r) * scale) }, m.them);
+  const base = optimize(m.mine, s);
+  let best = { res: base, win: chance(base), lean: 0 };
+  const start = best.win;
+  for (let i = -30; i <= 30; i++) {
+    if (!i) continue;
+    const r = optimize(m.mine, s, s.week, false, p => p.exp + i * 0.003 * playerVar(db, p));
+    const w = chance(r);
+    if (w > best.win + 1e-6) best = { res: r, win: w, lean: i };
+  }
+  const ids = r => new Set(r.lineup.filter(x => x.player).map(x => x.player.id));
+  const a = ids(base), b = ids(best.res);
+  return {
+    ...best, gain: best.win - start, cost: base.total - best.res.total,
+    start: best.res.lineup.map(x => x.player).filter(p => p && !a.has(p.id)),
+    sit: base.lineup.map(x => x.player).filter(p => p && !b.has(p.id))
+  };
+}
+
+// Everything needed for title odds: the live bracket games and each remaining team's strength in every round left.
+function titleContext(db, s0, tid, myPlayers) {
+  const po = PLAYOFF(), lg = db.league || {};
+  if (!po || !po.rounds) return null;
+  const s = { ...s0, week: db.week };
+  const now = po.rounds.findIndex(r => r.weeks.includes(db.week));
+  if (now < 0) return null;
+  const live = (lg.games || []).filter(g => g.bracket && g.period === po.rounds[now].period);
+  if (!live.length) return null;
+  const alive = live.flatMap(g => [g.home, g.away]).filter(Boolean);
+  const rounds = po.rounds.slice(now);
+  const str = {};
+  const forTeam = (t, list) => rounds.map((r, i) => (i === 0
+    ? strength(db, matchupPool(db, t, list, s), s)
+    : strength(db, list, s, r.weeks[0])));
+  alive.forEach(t => { str[t] = forTeam(t, t === tid && myPlayers ? myPlayers : espnRoster(db, t, s)); });
+  return { live, alive, rounds, str, forTeam, seeds: po.seeds || {} };
+}
+// Chance of reaching the next round and of winning it all, for every team still alive. `swap` replaces one team's strengths.
+function titleOdds(ctx, swap = null) {
+  const st = (t, i) => (swap && swap.tid === t ? swap.str : ctx.str[t])[i];
+  const seed = t => ctx.seeds[t] || 99;
+  const odds = {};
+  ctx.alive.forEach(t => { odds[t] = { next: 0, title: 0 }; });
+  const play = (games, i, pr) => {
+    let outs = [[[], 1]];
+    games.forEach(([a, b]) => {
+      const w = !b ? 1 : !a ? 0 : beat(st(a, i), st(b, i));
+      outs = outs.flatMap(([l, q]) => [[[...l, a], q * w], [[...l, b], q * (1 - w)]].filter(x => x[1] > 0));
+    });
+    outs.forEach(([l, q]) => {
+      const p = pr * q;
+      if (i === 0) l.forEach(t => { odds[t].next += p; });
+      if (l.length === 1) { odds[l[0]].title += p; return; }
+      if (i + 1 >= ctx.rounds.length) return;
+      const o = l.slice().sort((a, b) => seed(a) - seed(b)), nxt = [];
+      while (o.length) nxt.push([o.shift(), o.pop() || null]);
+      play(nxt, i + 1, p);
+    });
+  };
+  play(ctx.live.map(g => [g.home || null, g.away || null]), 0, 1);
+  return odds;
+}
+
+// Free agents who would help this week's opponent most, and what losing them the chance is worth to you.
+function blockList(db, tid, myPlayers, s, taken = []) {
+  const m = matchup(db, tid, myPlayers, s);
+  if (!m) return null;
+  const theirs = weekRoster(db, m.opp, s);
+  const recs = recommendPickups(theirs, db, s, taken, { perPos: 12 });
+  const list = recs.map(r => {
+    const next = theirs.filter(p => !r.dropPlayer || p.id !== r.dropPlayer.id).concat([{ ...r.cand, id: 'blk', started: false }]);
+    const them = strength(db, matchupPool(db, m.opp, next, s), s);
+    return { cand: r.cand, gain: them.mean - m.them.mean, swing: m.win - beat(m.me, them) };
+  }).filter(x => x.gain > 0.3 && x.swing > 0.001).sort((a, b) => b.swing - a.swing);
+  return { opp: m.opp, win: m.win, list };
 }
 /* LOGIC END */
 
@@ -2129,12 +2455,13 @@ function loadState(tid) {
     return { players: d.players, settings: s, waivers: Array.isArray(d.waivers) ? d.waivers : [], trade, taken: Array.isArray(d.taken) ? d.taken : [] };
   } catch (e) { return null; }
 }
-// When the page has been republished with newer data (a new DB.version), bring this team's saved data up to date:
-// the roster and lineup come from ESPN again, the week moves to the data's week, and shortlist / trade numbers are refigured.
-// Settings (scoring, roster size, chances of playing) are kept.
+// When there is newer player data, or this team changed on the league site (a move, a lineup change, an injury status),
+// bring this team's saved data up to date: the roster and lineup come from the league site again, the week moves to the
+// data's week, and shortlist / trade numbers are refigured. Settings (scoring, roster size, chances of playing) are kept.
+const dataStamp = tid => (DB.version || DB.asOf) + '|' + JSON.stringify((LEAGUE && LEAGUE.rosters[tid]) || []);
 let dataNote = '';
 function syncToData(st = state, tid = teamId) {
-  const ver = DB.version || DB.asOf;
+  const ver = dataStamp(tid);
   if (!LEAGUE || !tid || st.settings.dataVersion === ver) return;
   const firstSync = !st.settings.dataVersion;
   st.settings.dataVersion = ver;
@@ -2144,7 +2471,7 @@ function syncToData(st = state, tid = teamId) {
     st.players = espnRoster(DB, tid, st.settings);
     st.taken = [];
     st.trade.give = [];
-    dataNote = `Updated with ${SITE()} rosters and new projections from ${DB.asOf}. Your roster and lineup now match ${SITE()}.`;
+    dataNote = `Updated with ${SITE()} rosters and projections from ${DB.asOf}. Your roster and lineup now match ${SITE()}.`;
   }
   const idx = new Map(DB.players.map(r => [r[0] + '|' + r[2], r]));
   const refigure = list => list.map(p => {
@@ -2158,7 +2485,7 @@ function syncToData(st = state, tid = teamId) {
 
 function freshState(tid) {
   const settings = DEFAULTS();
-  settings.dataVersion = DB.version || DB.asOf;
+  settings.dataVersion = dataStamp(tid);
   const players = LEAGUE ? espnRoster(DB, tid, settings) : myRoster();
   return { players, settings, waivers: [], trade: { give: [], get: [] }, taken: [] };
 }
@@ -2171,7 +2498,11 @@ function fillRos() {
   const idx = new Map(DB.players.map(r => [r[0] + '|' + r[2], r]));
   state.players.forEach(p => {
     const r = p.dbKey && idx.get(p.dbKey);
-    if (r && !hasRos(p)) p.ros = dbPlayer(DB, r, state.settings).ros;
+    if (!r) return;
+    const d = dbPlayer(DB, r, state.settings);
+    if (!hasRos(p)) p.ros = d.ros;
+    // A rest-of-season number typed in by hand wins over the weekly projections.
+    if (Math.abs(num(p.ros) - num(d.ros)) < 0.02) p.wk = d.wk; else delete p.wk;
   });
 }
 const state = teamId ? (loadState(teamId) || freshState(teamId)) : freshState(1);
@@ -2225,6 +2556,7 @@ function slotRow(slot, p, bench, mark) {
   if (p.team) bits.push(esc(p.team));
   bits.push(`${fmt(num(p.proj))} proj`);
   if (p.bonus > 0) bits.push(`+${fmt(p.bonus)} carry bonus`);
+  if (LEAGUE && p.exp > 0 && !gameState(p)) { const g = playerRange(DB, p); bits.push(`range ${Math.round(g.lo)}–${Math.round(g.hi)}`); }
   let sp = statusPill(p) + trendPill(p);
   if (mark === 'sit') sp += pill('warn', 'You started');
   if (mark === 'start') sp += pill('info', 'You benched');
@@ -2266,7 +2598,7 @@ function seasonPanel(p) {
   const per = Object.entries(sp.st).map(([k, v]) => TOTAL_STATS.has(k) ? `${fmt0(v)} ${STAT_LABEL[k]}` : `${fmt(v / sp.gp)} ${STAT_LABEL[k]}`);
   const rosTxt = hasRos(p) ? ` · rest of season ${fmt(num(p.ros))}/wk projected` : '';
   const po = playoffOutlook(DB, p);
-  const poTxt = po ? `<p class="hint"><strong>Playoffs (Weeks ${po.weeks[0]}–${po.weeks[po.weeks.length - 1]}):</strong> ${po.games.map(g => g.opp ? (g.opp.startsWith('@') ? g.opp : 'vs ' + g.opp) : 'bye').join(', ')}. ${po.label === 'average' ? 'An average' : po.label === 'easy' ? 'An easy' : 'A tough'} schedule for ${POS_LABEL[p.pos]}s (${ordinal(po.rank)} easiest of ${po.of}).</p>` : '';
+  const poTxt = po ? `<p class="hint"><strong>Playoffs (${po.weeks.length > 1 ? `Weeks ${po.weeks[0]}–${po.weeks[po.weeks.length - 1]}` : `Week ${po.weeks[0]}`}):</strong> ${po.games.map(g => g.opp ? (g.opp.startsWith('@') ? g.opp : 'vs ' + g.opp) : 'bye').join(', ')}. ${po.label === 'average' ? 'An average' : po.label === 'easy' ? 'An easy' : 'A tough'} schedule for ${POS_LABEL[p.pos]}s (${ordinal(po.rank)} easiest of ${po.of}).</p>` : '';
   return `<div class="season">${trendText(p)}${poTxt}
       <div class="head"><strong>Season:</strong> ${fmt(avg)} pts a game over ${sp.gp} game${sp.gp === 1 ? '' : 's'} · last 3: ${fmt(l3)}${rosTxt}</div>
       <ul class="wkbars" aria-label="Points by week">${bars}</ul>
@@ -2328,8 +2660,10 @@ function renderLineup() {
     ...p,
     team: p.team || (p.dbKey ? p.dbKey.split('|').pop() : ''),
     actual: (p.dbKey && acts['db:' + p.dbKey] != null) ? acts['db:' + p.dbKey] : acts[p.name + '|' + p.pos]
-  })), s);
+  })), s, s.week, false, lineupKey());
   const cmp = compare(res, s);
+  const style = activeStyle();
+  const differs = cmp.ready && (style === 'proj' ? cmp.gain >= 0.05 : cmp.start.length > 0);
   const tips = buildTips(res, s, state.players);
   const risk = res.lineup.filter(x => x.player && x.player.status !== 'healthy' && x.player.chance > 0).length;
 
@@ -2348,17 +2682,19 @@ function renderLineup() {
     cmpHtml = `Best ball: ${SITE()} sets each team's best lineup automatically after the games, so there is nothing to set. This shows your projected best lineup.`;
   } else if (!cmp.ready) {
     cmpHtml = `To compare with your real lineup, tap each player you started on your fantasy site and tick "Started" (${cmp.need} needed, ${cmp.count} ticked now).`;
-  } else if (cmp.gain < 0.05) {
-    cmpHtml = 'Your started players already match the best lineup.';
+  } else if (!differs) {
+    cmpHtml = 'Your started players already match this lineup.';
   } else {
-    cmpHtml = `<strong>Sit</strong> ${cmp.sit.map(p => esc(p.name)).join(', ') || 'no one'}. <strong>Start</strong> ${cmp.start.map(p => esc(p.name)).join(', ') || 'no one'}. Worth <strong>+${fmt(cmp.gain)}</strong> pts.`;
+    cmpHtml = `<strong>Sit</strong> ${cmp.sit.map(p => esc(p.name)).join(', ') || 'no one'}. <strong>Start</strong> ${cmp.start.map(p => esc(p.name)).join(', ') || 'no one'}. ${style === 'proj' ? 'Worth' : 'Projection change:'} <strong>${sgn(cmp.gain)}</strong> pts.`.replace('..', '.');
   }
   $('#score').innerHTML =
     `<div><div class="eyebrow">Projected total · Week ${s.week}</div><div class="total">${fmt(res.total)}</div></div>` +
     `<dl class="mini">${stats.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` +
     `<p class="compare">${cmpHtml}</p>`;
 
-  const markOn = !BEST_BALL() && cmp.ready && cmp.gain >= 0.05;
+  const markOn = !BEST_BALL() && differs;
+  renderStyle();
+  $('#bye-wrap').hidden = s.week > 14;
   $('#slot-note').textContent = 'Tap a player to edit';
   $('#slots').innerHTML = res.lineup.map(x => slotRow(x.slot, x.player, false, markOn && x.player && !x.player.started ? 'start' : '')).join('');
   $('#tips').innerHTML = tips.length
@@ -2367,7 +2703,7 @@ function renderLineup() {
   $('#bench-note').textContent = `${res.bench.length} players · ${state.players.length} on roster`;
   renderReportCard();
   renderWeekly(res, cmp, risk);
-  renderMatchup();
+  renderBestBallCard();
   renderPlayoffTable(res);
   $('#bench').innerHTML = res.bench.length ? res.bench.map(p => slotRow(p.pos, p, true, markOn && p.started ? 'sit' : '')).join('') : '<li class="msg">No bench players.</li>';
 
@@ -2389,6 +2725,165 @@ function renderLineup() {
   lastText = `Week ${s.week} lineup (projected ${fmt(res.total)})\n` +
     res.lineup.map(x => `${POS_LABEL[x.slot].padEnd(5)}${x.player ? x.player.name + ' ' + fmt(x.player.exp) : 'Empty'}`).join('\n') +
     (res.bench.length ? `\nBench: ${res.bench.map(p => p.name).join(', ')}` : '');
+}
+
+/* ---------- matchup, playoffs, block list ---------- */
+const pctTxt = p => (p > 0.995 ? '>99%' : p < 0.005 ? '<1%' : Math.round(p * 100) + '%');
+const pctGain = p => (p >= 0.0005 ? '+' : p <= -0.0005 ? '-' : '') + (Math.abs(p) * 100).toFixed(1) + '%';
+const seedOf = t => { const po = PLAYOFF(); return po && po.seeds && po.seeds[t] && po.seeds[t] <= po.teams ? po.seeds[t] : null; };
+const seedName = t => (seedOf(t) ? `(${seedOf(t)}) ` : '') + (LEAGUE.teams[t] || 'Team ' + t);
+function roundName(week) {
+  const po = PLAYOFF(), r = po && po.rounds.find(x => x.weeks.includes(week));
+  if (!r) return '';
+  const g = teamId && matchupFor(DB, teamId, week);
+  return g && !g.game.bracket ? 'Consolation' : r.name;
+}
+const getMatchup = () => (LEAGUE && teamId && !BEST_BALL() ? matchup(DB, teamId, state.players, state.settings) : null);
+// The lineup style in use. "Best to win" needs an opponent, so it falls back to projection without one.
+function activeStyle() {
+  const st = state.settings.style || 'proj';
+  return BEST_BALL() || !LEAGUE || (st === 'win' && !matchupFor(DB, teamId, state.settings.week)) ? 'proj' : st;
+}
+function lineupKey() {
+  const st = activeStyle();
+  if (st !== 'win') return styleKey(DB, st);
+  const m = getMatchup();
+  const lean = winLineup(DB, m, state.settings).lean;
+  return lean ? p => p.exp + lean * 0.003 * playerVar(DB, p) : null;
+}
+function renderStyle() {
+  const st = activeStyle();
+  const opts = [['proj', 'Projection'], ['win', 'Best to win'], ['floor', 'Safe floor'], ['ceil', 'High ceiling']]
+    .filter(([k]) => k !== 'win' || matchupFor(DB, teamId, state.settings.week));
+  $('#style-chips').hidden = $('#style-hint').hidden = !LEAGUE || BEST_BALL();
+  $('#style-chips').innerHTML = opts.map(([k, l]) => `<button class="chip" type="button" data-style="${k}" aria-pressed="${st === k}">${l}</button>`).join('');
+  $('#style-hint').textContent = {
+    proj: 'Highest expected points. "Range" is a normal bad week to a normal good week.',
+    win: 'The lineup with the best chance to beat this week\'s opponent: steadier when you are favored, streakier when you are behind.',
+    floor: 'Players with the best bad weeks. Good when you are clearly favored.',
+    ceil: 'Players with the best good weeks. Good when you need a big score.'
+  }[st];
+}
+
+// How much a pickup changes your title odds, or null when your team is out of the bracket.
+function titleGain() {
+  if (!LEAGUE || !teamId || BEST_BALL()) return null;
+  const s = { ...state.settings, week: DB.week };
+  if (state.settings.week !== DB.week) return null;
+  const ctx = titleContext(DB, s, teamId, state.players);
+  if (!ctx || !ctx.alive.includes(teamId)) return null;
+  const now = titleOdds(ctx)[teamId].title;
+  return r => {
+    const list = state.players.filter(p => !r.dropPlayer || p.id !== r.dropPlayer.id).concat([r.cand]);
+    return titleOdds(ctx, { tid: teamId, str: ctx.forTeam(teamId, list) })[teamId].title - now;
+  };
+}
+
+function renderMatchup() {
+  const s = state.settings, m = getMatchup();
+  ['#mu-advice-wrap', '#mu-lines-wrap', '#mu-how'].forEach(q => { $(q).hidden = !m; });
+  if (!m) {
+    $('#mu-score').innerHTML = `<p>${esc(teamName())} has no opponent in Week ${s.week}${s.week > DB.week ? ' yet. The matchup appears once this round is decided and the data is refreshed' : ''}.</p>`;
+    return;
+  }
+  const you = esc(seedName(teamId)), opp = esc(seedName(m.opp)), diff = m.me.mean - m.them.mean;
+  const w = Math.round(m.win * 100);
+  const cmp = compare(optimize(state.players, s), s);
+  let setLine = '';
+  if (cmp.ready && s.week === DB.week) {
+    const set = strength(DB, m.mine.filter(p => p.started), s);
+    const lose = m.win - beat(set, m.them);
+    setLine = lose > 0.004 ? `With the lineup you have set in ${SITE()} now, it is ${pctTxt(m.win - lose)}. See Start these on the Team tab.` : `Your ${SITE()} lineup is already about as good as it gets.`;
+  }
+  const done = [m.mine, m.theirs].map(l => l.filter(p => p.fix).reduce((t, p) => t + p.fix.act, 0));
+  const played = [m.mine, m.theirs].some(l => l.some(p => p.fix));
+  $('#mu-score').innerHTML = `<div><div class="eyebrow">${esc(roundName(s.week) || 'Matchup')} · Week ${s.week} · ${freshness()}</div><div class="total ${Math.abs(m.win - 0.5) < 0.03 ? '' : m.win > 0.5 ? 'up' : 'down'}">${pctTxt(m.win)}</div><div class="verdict">${Math.abs(diff) < 1 ? 'Too close to call' : diff > 0 ? `Favored by ${fmt(diff)} points` : `Behind by ${fmt(-diff)} points`}</div></div>
+    <div class="winbar" role="img" aria-label="Win chance ${w}% to ${100 - w}%"><span style="width:${w}%"></span><span></span></div>
+    <div class="vs"><div class="who">${you}</div><div class="who">${opp}</div><div class="big">${fmt(m.me.mean)}</div><div class="big">${fmt(m.them.mean)}</div>${played ? `<div class="msg">${fmt(done[0])} scored so far</div><div class="msg">${fmt(done[1])} scored so far</div>` : ''}</div>
+    <p class="compare">${setLine} Both sides are shown with their best available lineup.</p>`;
+  const wl = winLineup(DB, m, s), tips = [];
+  const names = l => l.map(p => esc(p.name)).join(', ');
+  if (wl.gain > 0.0005 && wl.start.length) {
+    tips.push([wl.lean < 0 ? 'ok' : 'warn', wl.lean < 0 ? 'Go steady' : 'Go bold', `Start ${names(wl.start)} over ${names(wl.sit)}. It costs ${fmt(wl.cost)} projected points but adds ${pctGain(wl.gain)} to your win chance, because ${wl.lean < 0 ? 'you are favored and a steadier score protects the lead' : 'you are behind and need a bigger swing'}.`]);
+  } else {
+    tips.push(['ok', 'Stay put', `Your highest-projection lineup is also your best chance to win. ${m.win > 0.55 ? 'You are favored, so break close calls toward the steadier player.' : m.win < 0.45 ? 'You are behind, so break close calls toward the higher ceiling.' : 'This one is close to even, so take the points.'}`]);
+  }
+  const swing = l => l.filter(x => x.player && !x.player.fix).map(x => ({ p: x.player, g: playerRange(DB, x.player) })).sort((a, b) => (b.g.hi - b.g.lo) - (a.g.hi - a.g.lo))[0];
+  const a = swing(m.me.res.lineup), b = swing(m.them.res.lineup);
+  if (a) tips.push(['info', 'Your swing player', `${esc(a.p.name)}: a normal bad week is ${fmt(a.g.lo)}, a normal good week ${fmt(a.g.hi)}.`]);
+  if (b) tips.push(['info', 'Their swing player', `${esc(b.p.name)}: ${fmt(b.g.lo)} to ${fmt(b.g.hi)}.`]);
+  const hurt = m.them.res.lineup.map(x => x.player).filter(p => p && !p.fix && p.status !== 'healthy');
+  if (hurt.length) tips.push(['warn', 'Watch', `Their injury questions: ${hurt.map(p => `${esc(p.name)} (${STATUS_LABEL[p.status].toLowerCase()})`).join(', ')}.`]);
+  $('#mu-advice').innerHTML = tips.map(([k, t, x]) => `<li class="tip">${pill(k, t)}<p>${x}</p></li>`).join('');
+  $('#mu-names').innerHTML = `<span>${you}</span><span>${opp}</span>`;
+  const cell = (p, o) => {
+    if (!p) return '<div class="name">Empty</div><div class="val">0.0</div>';
+    const v = p.fix ? p.fix.mean : p.exp, ov = o ? (o.fix ? o.fix.mean : o.exp) : 0;
+    const g = playerRange(DB, p);
+    const sub = p.fix ? (p.fix.done ? 'final' : `${fmt(p.fix.act)} so far`) : `${Math.round(g.lo)}–${Math.round(g.hi)}`;
+    return `<div class="name">${esc(p.name)}</div><div class="val${v > ov + 0.05 ? ' lead' : ''}">${fmt(v)}</div><div class="meta">${p.fix ? '' : statusPill(p)}<span>${sub}</span></div>`;
+  };
+  $('#mu-lines').innerHTML = m.me.res.lineup.map((x, i) => {
+    const y = m.them.res.lineup[i] || {};
+    return `<li class="mu"><div>${cell(x.player, y.player)}</div><div class="slot-label">${POS_LABEL[x.slot]}</div><div>${cell(y.player, x.player)}</div></li>`;
+  }).join('');
+  const vm = volModel(DB);
+  $('#mu-how-text').textContent = `Each player gets an expected score and a spread. The spread comes from how far actual points landed from ${SITE()}'s projections in this league this season (${vm.n} player games), adjusted partway to the player's own record. Win chance compares the two lineups' totals and spreads. If a questionable starter sits, the best bench player takes his spot. It does not account for weather or defensive matchups beyond what the projections include. Numbers are from ${DB.asOf}.`;
+}
+
+let oddsText = '';
+function renderPlayoffs() {
+  const po = PLAYOFF(), wrap = $('#po-wrap');
+  if (!po || BEST_BALL() || !LEAGUE) { wrap.hidden = true; return; }
+  const games = LEAGUE.games || [];
+  const ctx = titleContext(DB, state.settings, teamId, state.players);
+  wrap.hidden = !ctx && !games.some(g => g.bracket);
+  if (wrap.hidden) return;
+  const odds = ctx ? titleOdds(ctx) : null;
+  $('#po-note').textContent = `as of ${DB.asOf}`;
+  if (odds) {
+    const list = ctx.alive.slice().sort((a, b) => odds[b].title - odds[a].title), last = ctx.rounds.length === 1;
+    $('#po-odds').innerHTML = list.map(t => `<li class="${t === teamId ? 'me' : ''}"><div class="top"><span class="name">${esc(seedName(t))}</span><b>${pctTxt(odds[t].title)}</b></div><div class="bar"><i style="width:${(odds[t].title * 100).toFixed(1)}%"></i></div>${last ? '' : `<span class="msg">${pctTxt(odds[t].next)} to win this week</span>`}</li>`).join('');
+    $('#po-explain').textContent = `Uses each team's best lineup for this week${last ? '' : ' and its projected lineup for the rounds after'}, with the same win chances as the Matchup tab.`;
+    oddsText = `${LEAGUE.name} title odds:\n` + list.map((t, i) => `${i + 1}. ${seedName(t)}: ${pctTxt(odds[t].title)}`).join('\n');
+  } else { $('#po-odds').innerHTML = '<li>The bracket is finished.</li>'; $('#po-explain').textContent = ''; oddsText = ''; }
+  $('#po-copy').hidden = !odds;
+  $('#po-bracket').innerHTML = po.rounds.map((r, ri) => {
+    const gs = games.filter(g => g.bracket && g.period === r.period);
+    const label = `<div class="round">${esc(r.name)} · Week ${r.weeks.join('–')}</div>`;
+    if (!gs.length) return `${label}<div class="game"><span class="msg">Set once the ${esc(po.rounds[ri - 1] ? po.rounds[ri - 1].name.toLowerCase() : 'regular season')} is done.</span></div>`;
+    return label + gs.map(g => {
+      const liveNow = odds && r.weeks.includes(DB.week) && !g.winner;
+      const side = (t, pts, o) => (t ? `<div class="side ${t === teamId ? 'me' : ''} ${g.winner && g.winner !== t ? 'lost' : ''}"><span class="name">${esc(seedName(t))}</span><span class="val">${!o ? 'bye' : liveNow ? `${pts ? fmt(pts) + ' pts · ' : ''}${pctTxt(odds[t].next)}` : fmt(num(pts)) + (g.winner === t ? ' won' : '')}</span></div>` : '');
+      return `<div class="game">${side(g.home, g.hp, g.away)}${side(g.away, g.ap, g.home)}</div>`;
+    }).join('');
+  }).join('');
+}
+
+const BLOCK = { sig: '', data: null, busy: false };
+function renderBlocks() {
+  const s = state.settings, wrap = $('#block-wrap');
+  const m = LEAGUE && teamId && !BEST_BALL() && s.week === DB.week ? matchupFor(DB, teamId, s.week) : null;
+  wrap.hidden = !m;
+  if (!m) return;
+  const sig = teamId + '|' + sugSignature() + '|' + JSON.stringify(state.taken);
+  if (BLOCK.sig !== sig) {
+    $('#blocks').innerHTML = '<li class="msg">Working it out…</li>';
+    if (!BLOCK.busy) {
+      BLOCK.busy = true;
+      setTimeout(() => { BLOCK.data = blockList(DB, teamId, state.players, s, state.taken); BLOCK.sig = sig; BLOCK.busy = false; renderBlocks(); }, 30);
+    }
+    return;
+  }
+  const d = BLOCK.data, fb = LEAGUE.faab;
+  $('#block-note').textContent = 'vs ' + LEAGUE.teams[m.opp];
+  const left = fb ? Math.max(0, num(fb.budget) - num((fb.spent || {})[m.opp])) : null;
+  const myLeft = fb ? Math.max(0, num(fb.budget) - num((fb.spent || {})[teamId])) : 0;
+  $('#block-hint').textContent = `Free agents who would help your opponent this week. Only worth a claim if you have a bench spot you don't need.${left == null ? '' : myLeft > left ? ` They have $${left} left, so a bid of $${left + 1} can't be beaten by them.` : ` They have $${left} left to your $${myLeft}, so they can outbid you for anyone still on waivers.`}`;
+  const mine = new Set(REC.list.slice(0, 12).map(r => r.cand.dbKey));
+  $('#blocks').innerHTML = d && d.list.length
+    ? d.list.slice(0, 5).map(x => `<li class="slot"><div class="slot-label">${POS_LABEL[x.cand.pos]}</div><div><div class="name">${esc(x.cand.name)}</div><div class="meta">${mine.has(x.cand.dbKey) ? pill('ok', 'Helps you too') : ''}<span>${esc(x.cand.team)} · adds ${fmt(x.gain)} pts to their lineup</span></div></div><div class="pts">-${(x.swing * 100).toFixed(1)}%<small>your win chance</small></div></li>`).join('')
+    : '<li class="tip" style="grid-template-columns:minmax(0,1fr)"><p>No free agent would improve their lineup enough to matter. Spend your claims on yourself.</p></li>';
 }
 
 /* ---------- report card ---------- */
@@ -2479,6 +2974,7 @@ function renderStandings() {
 }
 
 function renderLeague() {
+  renderPlayoffs();
   if (LEAGUE && BEST_BALL()) { renderStandings(); return; }
   const s = state.settings;
   const b = LEAGUE ? leagueBoard(DB, s) : null;
@@ -2505,33 +3001,24 @@ function renderLeague() {
     (b.blunder ? `\nBiggest bench blunder: ${LEAGUE.teams[b.blunder.team]}, Week ${b.blunder.week}, benched ${b.blunder.start.name} (${fmt(num(b.blunder.start.actual))}) for ${b.blunder.sit.name} (${fmt(num(b.blunder.sit.actual))}).` : '');
 }
 
-/* ---------- matchup ---------- */
-function renderMatchup() {
+/* ---------- best ball matchup card ---------- */
+function renderBestBallCard() {
   const el = $('#matchup');
-  const m = LEAGUE && teamId && state.settings.week === DB.week ? matchupFor(DB, teamId, state.settings) : null;
-  if (!m) { el.hidden = true; return; }
-  el.hidden = false;
-  const allDone = m.me.rows.concat(m.them.rows).every(r => r.state === 'final');
+  const m = LEAGUE && teamId && BEST_BALL() && state.settings.week === DB.week ? bestBallMatchup(DB, teamId, state.settings) : null;
+  el.hidden = !m;
+  if (!m) return;
+  const games = m.me.rows.concat(m.them.rows);
+  const allDone = games.every(r => r.state === 'final'), started = games.some(r => r.state !== 'upcoming');
   const pct = x => (allDone ? Math.round(100 * x) : Math.min(99, Math.max(1, Math.round(100 * x)))) + '%';
-  const oppName = LEAGUE.teams[m.opp] || 'Opponent';
-  const scoredMe = m.me.rows.some(r => r.state !== 'upcoming'), scoredThem = m.them.rows.some(r => r.state !== 'upcoming');
-  const side = (label, t, right, scored) => `<div class="side${right ? ' right' : ''}"><span class="lbl">${esc(label)}</span><span class="big">${fmt(t.total)}</span>${scored ? `<span class="meta" style="display:block">${fmt(t.scored)} scored so far</span>` : ''}</div>`;
+  const side = (label, t, right) => `<div class="side${right ? ' right' : ''}"><span class="lbl">${esc(label)}</span><span class="big">${fmt(t.total)}</span>${started ? `<span class="meta" style="display:block">${fmt(t.scored)} scored so far</span>` : ''}</div>`;
   const fav = allDone
     ? (m.me.total > m.them.total ? `Final: you won, ${fmt(m.me.total)} to ${fmt(m.them.total)}.` : m.me.total < m.them.total ? `Final: you lost, ${fmt(m.me.total)} to ${fmt(m.them.total)}.` : 'Final: a tie.')
     : m.win >= 0.5 ? `You are favored, ${pct(m.win)} to win.` : `You are the underdog, ${pct(m.win)} to win.`;
-  const notes = [];
-  // Only before your players kick off: after that the lineup is partly locked.
-  if (m.bestWin != null && m.me.rows.every(r => r.state === 'upcoming')) notes.push(`Setting the app's lineup (${fmt(m.bestTotal)} projected) moves you to <strong>${pct(m.bestWin)}</strong>.`);
-  if (m.close.length) {
-    notes.push('Close calls for this game: ' + m.close.map(c => `${esc(c.start.name)} (${fmt(c.start.exp)}) or ${esc(c.bench.name)} (${fmt(c.bench.exp)})`).join('; ') + '.');
-    notes.push(m.win < 0.4 ? 'As the underdog, lean toward the player with the bigger ceiling when it is that close.' : m.win > 0.65 ? 'As the favorite, lean toward the steadier player when it is that close.' : '');
-  }
-  if (LEAGUE.bestBall) notes.push(`Best ball: both lineups are set automatically, so these are each team's best projected lineups.`);
   el.innerHTML = `<h2>Week ${DB.week} matchup</h2>
-    <div class="vs">${side(teamName() || 'You', m.me, false, scoredMe)}<div class="mid">vs</div>${side(oppName, m.them, true, scoredThem)}</div>
-    <div class="winbar" role="img" aria-label="Win chance ${pct(m.win)}"><span style="width:${pct(m.win)}"></span></div>
+    <div class="bb-vs">${side(teamName() || 'You', m.me, false)}<div class="mid">vs</div>${side(LEAGUE.teams[m.opp] || 'Opponent', m.them, true)}</div>
+    <div class="winbar" role="img" aria-label="Win chance ${pct(m.win)}"><span style="width:${pct(m.win)}"></span><span></span></div>
     <p class="note"><strong>${fav}</strong>${allDone ? '' : ' Projected totals use finished games\' actual points and projections for the rest.'}</p>
-    ${notes.filter(Boolean).map(n => `<p class="note">${n}</p>`).join('')}`;
+    <p class="note">Best ball: both lineups are set automatically, so these are each team's best projected lineups.</p>`;
 }
 
 function renderPlayoffTable(res) {
@@ -2541,7 +3028,7 @@ function renderPlayoffTable(res) {
   const ps = state.players.filter(p => p.status !== 'ir' && p.team).map(p => ({ p, po: playoffOutlook(DB, p) })).filter(x => x.po);
   if (!ps.length || DB.week > weeks[weeks.length - 1]) { wrap.hidden = true; return; }
   wrap.hidden = false;
-  $('#playoff-note').textContent = `Weeks ${weeks[0]} to ${weeks[weeks.length - 1]}`;
+  $('#playoff-note').textContent = weeks.length > 1 ? `Weeks ${weeks[0]} to ${weeks[weeks.length - 1]}` : `Week ${weeks[0]}`;
   ps.sort((a, b) => POS.indexOf(a.p.pos) - POS.indexOf(b.p.pos) || b.po.rating - a.po.rating);
   $('#playoff-rows').innerHTML = ps.map(({ p, po }) => {
     const tag = po.label === 'easy' ? pill('ok', 'Easy') : po.label === 'tough' ? pill('bad', 'Tough') : pill('info', 'Average');
@@ -2551,6 +3038,12 @@ function renderPlayoffTable(res) {
 }
 
 /* ---------- this week summary ---------- */
+// How old the numbers are. Rosters, lineups and scores are read when the app opens; projections come from the scheduled refresh.
+function ago(at) {
+  const m = Math.max(0, Math.round((Date.now() - at) / 60000));
+  return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : Math.round(m / 1440) + ' days ago';
+}
+const freshness = () => `Rosters and scores ${ago(pulledAt(DB))} · projections ${ago(Date.parse(DB.version))}`;
 const WEEKLY = { sig: '', rec: null, sug: null, busy: false };
 function renderWeekly(res, cmp, risk) {
   const el = $('#weekly');
@@ -2559,24 +3052,27 @@ function renderWeekly(res, cmp, risk) {
   const s = state.settings;
   let lineup;
   if (BEST_BALL()) lineup = `Best ball: ${SITE()} picks your lineup automatically. Projected best lineup: ${fmt(res.total)} pts.`;
-  else if (cmp.ready && cmp.gain >= 0.05) lineup = `Make ${cmp.start.length} change${cmp.start.length === 1 ? '' : 's'} for about ${sgn(cmp.gain)} pts: start ${cmp.start.map(p => esc(p.name)).join(', ')}; sit ${cmp.sit.map(p => esc(p.name)).join(', ')}.`;
+  else if (cmp.ready && (activeStyle() === 'proj' ? cmp.gain >= 0.05 : cmp.start.length)) lineup = `Make ${cmp.start.length} change${cmp.start.length === 1 ? '' : 's'} for about ${sgn(cmp.gain)} pts: start ${cmp.start.map(p => esc(p.name)).join(', ')}; sit ${cmp.sit.map(p => esc(p.name)).join(', ')}.`.replace('..', '.');
   else if (risk) lineup = `Set, but ${risk} starter${risk === 1 ? ' is' : 's are'} questionable. Check news before kickoff.`;
   else lineup = `Your ${SITE()} lineup matches the app's best lineup.`;
+  if (!BEST_BALL()) ifActive(DB, res).forEach(x => { lineup += ` If ${esc(x.p.name)} is declared active, start him over ${esc(x.over.name.replace(/\.$/, ''))}.`; });
   const sig = sugSignature() + '|' + JSON.stringify(state.taken || []);
-  const line = (label, text, tab) => `<div class="wline"><p><span class="lbl">${label}</span>${text}</p>${tab ? `<button class="btn" type="button" data-goto="${tab}">${tab === 'waivers' ? 'Waivers' : 'Trade'}</button>` : ''}</div>`;
+  const line = (label, text, tab) => `<div class="wline"><p><span class="lbl">${label}</span>${text}</p>${tab ? `<button class="btn" type="button" data-goto="${tab}">${{ waivers: 'Waivers', trade: 'Trade', matchup: 'Matchup' }[tab]}</button>` : ''}</div>`;
+  const mu = getMatchup();
+  const matchLine = mu ? line('Matchup', `${esc(seedName(mu.opp))}: ${fmt(mu.me.mean)} to ${fmt(mu.them.mean)} projected, <strong>${pctTxt(mu.win)}</strong> to win.`, 'matchup') : '';
   let pickup = '<span class="msg">Working it out…</span>', trade = '<span class="msg">Working it out…</span>';
   if (WEEKLY.sig === sig && WEEKLY.rec) {
     const top = WEEKLY.rec[0];
     if (top) {
       const fb = faabBid(DB, s, top, teamId);
-      pickup = `${esc(top.cand.name)} (${POS_LABEL[top.cand.pos]}, ${esc(top.cand.team)}), ${sgn(top.ros)} pts rest of season${top.dropPlayer ? `, drop ${esc(top.dropPlayer.name)}` : ''}${fb ? `. Bid about $${fb.bid}.` : '.'}`;
+      pickup = `${esc(top.cand.name)} (${POS_LABEL[top.cand.pos]}, ${esc(top.cand.team)}), ${sgn(top.ros)} pts over ${planLabel(s).toLowerCase()}${top.title > 0.0005 ? ` and ${pctGain(top.title)} title odds` : ''}${top.dropPlayer ? `, drop ${esc(top.dropPlayer.name)}` : ''}${fb ? `. Bid about $${fb.bid}.` : '.'}`;
     } else pickup = 'No free agent improves your lineup right now.';
     const t = WEEKLY.sug && WEEKLY.sug[0];
     trade = t ? `With ${esc(t.team.name)}: give ${t.give.map(p => esc(p.name)).join(' + ')}, get ${esc(t.get.name)} (${sgn(t.myGain)} for you, ${sgn(t.theirGain)} for them).` : 'No trade helps both teams right now.';
   } else if (!WEEKLY.busy) {
     WEEKLY.busy = true;
     setTimeout(() => {
-      WEEKLY.rec = LEAGUE.noAdds ? [] : recommendPickups(state.players, DB, s, state.taken);
+      WEEKLY.rec = LEAGUE.noAdds ? [] : recommendPickups(state.players, DB, s, state.taken, { title: titleGain() });
       WEEKLY.sug = LEAGUE.noTrades ? [] : (SUG.sig === sugSignature() && SUG.list ? SUG.list : suggestTrades(state.players, DB, s));
       WEEKLY.sig = sig; WEEKLY.busy = false;
       renderLineup();
@@ -2585,7 +3081,7 @@ function renderWeekly(res, cmp, risk) {
   const tr = state.players.map(p => ({ p, t: playerTrend(DB, p) })).filter(x => x.t && x.t.dir !== 'steady');
   const ups = tr.filter(x => x.t.dir === 'up').sort((a, b) => b.t.dp - a.t.dp), downs = tr.filter(x => x.t.dir === 'down').sort((a, b) => a.t.dp - b.t.dp);
   const trendLine = tr.length ? line('Trends on your roster', [ups.length ? 'Up: ' + ups.map(x => `${esc(x.p.name)} (${sgn(x.t.dp)} pts/game)`).join(', ') : '', downs.length ? 'Down: ' + downs.map(x => `${esc(x.p.name)} (${sgn(x.t.dp)} pts/game)`).join(', ') : ''].filter(Boolean).join('. ') + '.', '') : '';
-  el.innerHTML = `<h2>This week</h2>${line('Lineup', lineup, '')}${trendLine}${LEAGUE.noAdds ? '' : line('Best pickup', pickup, 'waivers')}${LEAGUE.noTrades ? '' : line('Trade idea', trade, 'trade')}`;
+  el.innerHTML = `<div class="sec-head" style="margin:0"><h2>${esc(roundName(s.week) || 'This week')}</h2><button class="btn" type="button" data-reload>Refresh</button></div><p class="msg">${freshness()}</p>${matchLine}${line('Lineup', lineup, '')}${trendLine}${LEAGUE.noAdds ? '' : line('Best pickup', pickup, 'waivers')}${LEAGUE.noTrades ? '' : line('Trade idea', trade, 'trade')}`;
 }
 
 /* ---------- roster view ---------- */
@@ -2622,8 +3118,9 @@ function pickCard(r, i, hot, s, extra = '') {
   if (owner) flags.push(pill('info', 'On ' + owner));
   if (num(c.bye) === s.week) flags.push(pill('info', 'Bye now'));
   if (c.pos !== 'K' && c.pos !== 'DST' && hot.includes(num(c.bye))) flags.push(pill('warn', `Adds to W${num(c.bye)} stack`));
-  const byeTxt = num(c.bye) ? ` · bye W${num(c.bye)}` : '';
-  const stats = [['This week', sgn(r.week)], ['Rest of season', sgn(r.ros)], ['Injury cover', sgn(r.cover)]];
+  const byeTxt = num(c.bye) >= s.week ? ` · bye W${num(c.bye)}` : '';
+  const stats = [[c.gone ? 'This week (already played)' : 'This week', sgn(r.week)], [planLabel(s), sgn(r.ros)], ['Injury cover', sgn(r.cover)]];
+  if (r.title != null) stats.unshift(['Title odds', pctGain(r.title)]);
   const dropTxt = r.dropPlayer ? `Drop <strong>${esc(r.dropPlayer.name)}</strong> to make room.` : 'Open roster spot, no drop needed.';
   return `<article class="pick">
     <div class="pick-head"><div class="rank">${i + 1}</div><div><div class="name">${esc(c.name)}</div><div class="meta">${sp}<span>${POS_LABEL[c.pos]}${c.team ? ' · ' + esc(c.team) : ''}${c.rank ? ` · ${POS_LABEL[c.pos]}${c.rank} rest of season` : ''} · ${fmt(num(c.proj))} proj${byeTxt}</span>${flags.join('')}</div></div></div>
@@ -2676,7 +3173,7 @@ const REC_CHIPS = [['', 'All'], ['QB', 'QB'], ['RB', 'RB'], ['WR', 'WR'], ['TE',
 function renderRecs() {
   const s = state.settings;
   const hot = hotWeeks(state.players, s);
-  REC.list = recommendPickups(state.players, DB, s, state.taken, { allPlayers: REC.all });
+  REC.list = recommendPickups(state.players, DB, s, state.taken, { allPlayers: REC.all, title: titleGain() });
   const list = REC.pos ? REC.list.filter(r => r.cand.pos === REC.pos) : REC.list;
   $('#rec-chips').innerHTML = REC_CHIPS.map(([code, label]) =>
     `<button class="chip" type="button" data-rec-chip="${code}" aria-pressed="${REC.pos === code}">${label}</button>`).join('');
@@ -2691,7 +3188,7 @@ function renderRecs() {
   $('#recs').innerHTML = shown.length
     ? shown.map((r, i) => pickCard(r, i, hot, s,
         profileHtml(r.cand) + `<div class="pfoot"><button class="link" type="button" data-taken="${esc(r.cand.dbKey)}">Taken, hide</button><button class="btn" type="button" data-pickup="${esc(r.cand.dbKey)}">Picked up</button></div>`)).join('')
-    : `<p class="hint">${DB.league && !REC.all ? 'No free agent here beats the players you have. Upgrades at this spot would have to come by trade; tap "Include players on other teams" to see targets.' : 'No pickup beats your current roster here. Try another position or include likely rostered players.'}</p>`;
+    : `<p class="hint">${DB.league && !REC.all ? 'No free agent here beats the players you have.' + (LEAGUE.noTrades ? '' : ' Upgrades at this spot would have to come by trade; tap "Include players on other teams" to see targets.') : 'No pickup beats your current roster here. Try another position or include likely rostered players.'}</p>`;
   $('#rec-more').hidden = list.length <= REC.limit;
   $('#rec-all').setAttribute('aria-pressed', String(REC.all));
   $('#rec-all').textContent = REC.all
@@ -2701,6 +3198,7 @@ function renderRecs() {
   $('#taken-reset').hidden = !nTaken;
   $('#taken-reset').textContent = `Unhide ${nTaken} taken`;
   renderSpots();
+  renderBlocks();
 }
 
 function renderSpots() {
@@ -2712,7 +3210,7 @@ function renderSpots() {
     const bestTxt = best ? ` Best ${DB.league && !REC.all ? 'free agent' : 'likely pickup'}: ${best.cand.name} (${sgn(best.ros)} pts rest of season).` : '';
     if (!x.player) return `<li class="tip">${pill('bad', 'Empty')}<p>No ${lbl} in your lineup.${esc(bestTxt)}</p></li>`;
     const kind = x.ratio > 1 ? ['bad', 'Upgrade'] : x.ratio > 0.75 ? ['warn', 'Watch'] : ['ok', 'Solid'];
-    const noFa = DB.league && !REC.all && !best ? ' No free agent beats him, so look for a trade.' : '';
+    const noFa = DB.league && !REC.all && !best ? (LEAGUE.noTrades ? ' No free agent beats him.' : ' No free agent beats him, so look for a trade.') : '';
     const txt = `${lbl}: ${x.player.name} ranks ${lbl}${x.rank} for the rest of the season (${fmt(x.value)} pts a week). A ${LEAGUE_SIZE()}-team league starts about ${x.line}.` + (x.ratio > 0.75 ? bestTxt + noFa : '');
     return `<li class="tip">${pill(kind[0], kind[1])}<p>${esc(txt)}</p></li>`;
   }).join('');
@@ -2735,7 +3233,7 @@ function ssPool() {
 }
 function ssWin() {
   if (!LEAGUE || !teamId || DB.league.bestBall || state.settings.week !== DB.week) return null;
-  try { const m = matchupFor(DB, teamId, state.settings); return m ? m.win : null; } catch (e) { return null; }
+  try { const m = getMatchup(); return m ? m.win : null; } catch (e) { return null; }
 }
 function renderStartSit() {
   const s = state.settings;
@@ -3153,7 +3651,7 @@ function resRow(kind, r, i) {
   const s = state.settings;
   const n = dbNumbers(DB, r, s.week, s.endWeek, s.rushBonus);
   const bits = [`${POS_LABEL[r[1]]} · ${esc(r[2])}`];
-  if (r[3]) bits.push(`bye W${r[3]}`);
+  if (r[3] >= s.week) bits.push(`bye W${r[3]}`);
   bits.push(`${fmt(n.proj)} proj`);
   if (n.carries > 0) bits.push(`${fmt(n.carries)} carries`);
   let sp = r[4] === 'healthy' ? '' : pill(r[4] === 'questionable' ? 'warn' : 'bad', STATUS_LABEL[r[4]]) + (r[5] ? `<span>${esc(r[5])}</span>` : '');
@@ -3181,6 +3679,7 @@ function pickPlayer(kind, idx) {
   const s = state.settings;
   const n = dbNumbers(DB, r, s.week, s.endWeek, s.rushBonus);
   const base = {
+    wk: weekPoints(DB, r, s),
     name: r[0], pos: r[1], team: r[2], bye: r[3], proj: round2(n.proj), carries: round1(n.carries),
     ros: n.ros === '' ? '' : round2(n.ros), status: r[4], dbStatus: r[4], started: false, note: r[5] || '', dbKey: dbKeyOf(r)
   };
@@ -3234,6 +3733,7 @@ $('#refresh-db').addEventListener('click', () => {
     const d = dbNumbers(DB, r, s.week, s.endWeek, s.rushBonus);
     if (p.src !== 'espn') { p.proj = round2(d.proj); p.carries = round1(d.carries); }
     p.ros = d.ros === '' ? '' : round2(d.ros);
+    p.wk = weekPoints(DB, r, s);
     p.bye = r[3];
     if (p.status === (p.dbStatus || 'healthy')) p.status = r[4];
     p.dbStatus = r[4];
@@ -3379,10 +3879,12 @@ $('#look-mode').addEventListener('click', e => { const b = e.target.closest('[da
 renderLook();
 
 /* ---------- wiring ---------- */
-const TABS = ['lineup', 'startsit', 'waivers', 'trade', 'league', 'settings'];
+const TABS = ['lineup', 'matchup', 'startsit', 'waivers', 'trade', 'league', 'settings'];
 function showTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   TABS.forEach(t => { $('#view-' + t).hidden = t !== name; });
+  try { sessionStorage.setItem('whl:tab', name); } catch (e) { /* storage unavailable */ }
+  if (name === 'matchup') renderMatchup();
   if (name === 'startsit') renderStartSit();
   if (name === 'waivers') renderWaivers();
   if (name === 'trade') renderTrade();
@@ -3394,6 +3896,7 @@ $('#week-quick').innerHTML = Array.from({ length: 18 }, (_, i) => `<option value
 $('#week-quick').value = String(state.settings.week);
 $('#week-quick').addEventListener('change', e => {
   state.settings.week = parseInt(e.target.value, 10) || 1;
+  WEEKLY.sig = '';
   saveState(); renderLineup();
 });
 
@@ -3416,7 +3919,7 @@ teamView.addEventListener('input', e => {
   if (!p || !f) return;
   const el = e.target;
   if (f === 'started') p.started = el.checked;
-  else if (f === 'ros') p.ros = optNum(el);
+  else if (f === 'ros') { p.ros = optNum(el); delete p.wk; }
   else if (f === 'proj' || f === 'carries' || f === 'bye') p[f] = num(el.value);
   else p[f] = el.value;
   saveState();
@@ -3478,6 +3981,8 @@ function renderTeamControls() {
   // Leagues with adds or trades turned off on the league site don't get those tabs.
   $('#tab-waivers').hidden = !!LEAGUE.noAdds;
   $('#tab-trade').hidden = !!LEAGUE.noTrades;
+  $('#tab-matchup').hidden = BEST_BALL() || !(LEAGUE.games || []).length;
+  $('#tab-league').textContent = PLAYOFF() && PLAYOFF().rounds.some(r => r.weeks.includes(DB.week)) ? 'Playoffs' : 'League';
   const ids = Object.keys(LEAGUE.teams).map(Number).sort((a, b) => a - b);
   $('#teambar').hidden = !teamId;
   $('#team-quick').innerHTML = ids.map(id => `<option value="${id}"${id === teamId ? ' selected' : ''}>${esc(LEAGUE.teams[id])}</option>`).join('');
@@ -3525,7 +4030,7 @@ $('#wcards').addEventListener('input', e => {
   if (!card || !f) return;
   const w = state.waivers.find(x => x.id === card.dataset.id);
   if (!w) return;
-  if (f === 'ros') w.ros = optNum(el);
+  if (f === 'ros') { w.ros = optNum(el); delete w.wk; }
   else if (f === 'proj' || f === 'bye') w[f] = num(el.value);
   else w[f] = el.value;
   saveState(); renderPickups();
@@ -3665,6 +4170,29 @@ $('#view-settings').addEventListener('input', e => {
   else if (key.startsWith('prob:')) s.prob[key.slice(5)] = Math.max(0, Math.min(100, num(v)));
   saveState(); renderLineup();
 });
+$('#style-chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-style]');
+  if (!b) return;
+  state.settings.style = b.dataset.style;
+  saveState(); renderLineup();
+});
+$('#po-copy').addEventListener('click', () => {
+  const box = $('#po-fallback');
+  const fallback = () => { box.hidden = false; box.value = oddsText; box.focus(); box.select(); $('#po-msg').textContent = 'Copy is blocked here. Text is selected below, so copy it by hand.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(oddsText).then(() => { box.hidden = true; $('#po-msg').textContent = 'Copied. Paste it in the chat.'; }, fallback);
+  else fallback();
+});
+$('#board-copy').addEventListener('click', () => {
+  const box = $('#board-fallback');
+  const showFallback = () => {
+    box.hidden = false; box.value = boardText; box.focus(); box.select();
+    $('#board-msg').textContent = 'Copy is blocked here. Text is selected below, so copy it by hand.';
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(boardText).then(() => { box.hidden = true; $('#board-msg').textContent = 'Copied. Paste it in the chat.'; }, showFallback);
+  } else showFallback();
+});
+
 $('#reset-settings').addEventListener('click', () => {
   const week = state.settings.week;
   state.settings = DEFAULTS();
@@ -3689,6 +4217,7 @@ $('#copy-btn').addEventListener('click', () => {
 });
 
 $('#weekly').addEventListener('click', e => {
+  if (e.target.closest('[data-reload]')) { location.reload(); return; }
   const b = e.target.closest('[data-goto]');
   if (b) { showTab(b.dataset.goto); window.scrollTo(0, 0); }
 });
@@ -3718,9 +4247,18 @@ $('#share-league').addEventListener('click', () => {
   else $('#share-msg').textContent = url;
 });
 window.whlRefresh = () => {
+  WEEKLY.sig = ''; BLOCK.sig = '';
   renderLineup();
+  if (!$('#view-matchup').hidden) renderMatchup();
+  if (!$('#view-waivers').hidden) renderRecs();
   if (!$('#view-league').hidden) renderLeague();
 };
+// After a refresh, go back to the tab that was open.
+if (teamId) {
+  let tab = null;
+  try { tab = sessionStorage.getItem('whl:tab'); } catch (e) { /* storage unavailable */ }
+  if (tab && tab !== 'lineup' && TABS.includes(tab) && !$('#tab-' + tab).hidden) showTab(tab);
+}
 
 }
 
@@ -3787,7 +4325,8 @@ async function boot() {
     shared = await res.json();
     raw = await WorkhorseEngine.fetchLeague(cur, shared.week, { boxWeeks: [shared.week - 1, shared.week].filter(w => w >= 1), txWeeks: [] });
   } catch (e) {
-    LS.set(CURRENT_KEY, null);
+    // Forget the league only when it cannot be opened at all; a dropped connection should not sign anyone out of it.
+    if (e.code === 'private' || e.code === 'notfound') LS.set(CURRENT_KEY, null);
     const msg = e.code === 'private'
       ? 'That ESPN league is private, so it cannot be read. Ask the league manager to turn on Make League Viewable to Public (League, Settings, Edit Settings, Basic Settings), then try again.'
       : e.code === 'notfound' ? 'No league was found at that link. Check that you copied the whole address.'
@@ -3835,6 +4374,19 @@ async function loadRestOfSeason(shared, raw, cur, cache) {
     if (window.whlRefresh) window.whlRefresh();
   } catch (e) { /* the app works without the earlier weeks; the season tally just stays short */ }
 }
+
+// Keep an open app current. A phone keeps an installed app in memory for days, so reload when it is opened again with
+// numbers more than 10 minutes old, and every 10 minutes while games are on if nobody is using it.
+const STALE_MS = 10 * 60000;
+let lastTouch = Date.now();
+['pointerdown', 'keydown', 'scroll'].forEach(t => window.addEventListener(t, () => { lastTouch = Date.now(); }, { passive: true }));
+const isStale = () => DB && Date.now() - DB.dataTime > STALE_MS && navigator.onLine !== false;
+const gamesOn = () => Object.values(DB.kickoffs || {}).some(k => k <= Date.now() && Date.now() - k < 4 * 3600 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && isStale()) location.reload(); });
+window.addEventListener('pageshow', e => { if (e.persisted && isStale()) location.reload(); });
+setInterval(() => {
+  if (!document.hidden && isStale() && gamesOn() && Date.now() - lastTouch > 60000) location.reload();
+}, 60000);
 
 boot();
 </script>
